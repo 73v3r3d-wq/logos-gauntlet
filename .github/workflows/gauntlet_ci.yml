@@ -1,0 +1,97 @@
+name: Gauntlet CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Python bytecode compile check
+        run: |
+          python3 -m py_compile \
+            platform/ozone_rabbit_hole.py \
+            platform/test_ozone_rabbit_hole.py \
+            platform/ozone_gauntlet_academy.py \
+            platform/test_ozone_gauntlet_academy.py
+
+      - name: Run Rabbit Hole & Gauntlet unit tests
+        run: |
+          python3 -W default platform/test_ozone_rabbit_hole.py -v
+          python3 -W default platform/test_ozone_gauntlet_academy.py -v
+
+      - name: JavaScript syntax check (client, sw.js & inline HTML scripts)
+        run: |
+          node --check commander/rabbit_hole_client.js
+          node --check studio/builds/gauntlet/sw.js
+          python3 - << 'PY'
+          import re, subprocess, tempfile, pathlib
+          html = pathlib.Path("studio/builds/gauntlet/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S | re.I)
+          assert scripts, "No inline <script> found in index.html"
+          for idx, body in enumerate(scripts):
+              if not body.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=f"_{idx}.js", delete=False) as tf:
+                  tf.write(body)
+                  p = tf.name
+              subprocess.run(["node", "--check", p], check=True)
+              pathlib.Path(p).unlink()
+          print(f"Inline <script> check OK ({len(scripts)} block(s))")
+          PY
+
+      - name: Sovereignty & hygiene checks
+        run: |
+          python3 - << 'PY'
+          import pathlib, re, sys
+          targets = [
+              pathlib.Path("platform/ozone_rabbit_hole.py"),
+              pathlib.Path("platform/ozone_gauntlet_academy.py"),
+              pathlib.Path("commander/rabbit_hole_client.js"),
+              pathlib.Path("studio/builds/gauntlet/index.html"),
+              pathlib.Path("studio/builds/gauntlet/manifest.json"),
+              pathlib.Path("studio/builds/gauntlet/sw.js"),
+          ]
+          bad = []
+          for p in targets:
+              txt = p.read_text(encoding="utf-8")
+              for pat, label in [
+                  (r"fonts\.googleapis\.com|fonts\.gstatic\.com", "Google Fonts URL"),
+                  (r"cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com", "External CDN URL"),
+                  (r"[?&](_gl|_ga)=", "Tracking parameter"),
+              ]:
+                  if re.search(pat, txt, re.I):
+                      bad.append(f"{p}: {label}")
+          for p in [
+              pathlib.Path("commander/rabbit_hole_client.js"),
+              pathlib.Path("studio/builds/gauntlet/index.html"),
+              pathlib.Path("studio/builds/gauntlet/manifest.json"),
+              pathlib.Path("studio/builds/gauntlet/sw.js"),
+          ]:
+              txt = p.read_text(encoding="utf-8")
+              if re.search(r"\bcloud\b", txt, re.I):
+                  bad.append(f"{p}: forbidden word 'cloud'")
+          if bad:
+              print("HYGIENE FAILURES:\n" + "\n".join(bad), file=sys.stderr)
+              sys.exit(1)
+          print(f"Hygiene checks OK ({len(targets)} files)")
+          PY

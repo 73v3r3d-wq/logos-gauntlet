@@ -889,7 +889,7 @@ def generate_procedural_question(
         )
 
     if domain == "astronomy":
-        a_au = gen.choice((1, 4, 9, 16))
+        a_au = gen.choice((1, 4, 9, 16, 25, 36, 49, 64, 81, 100))
         p_yr = int(round(a_au ** 1.5))
         return Question(
             qid=f"proc_ast_kep_{tier}_{seq}_{tag}",
