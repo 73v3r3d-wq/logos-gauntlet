@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d121e">
+<link rel="manifest" href="/builds/gauntlet/manifest.json">
+<title>LOGOS Gauntlet</title>
+<style>
+  :root {
+    --bg: #05070c;
+    --card: rgba(13, 18, 30, 0.88);
+    --inner: rgba(7, 10, 18, 0.78);
+    --border: rgba(125, 211, 252, 0.16);
+    --text: #eef2ff;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #a78bfa;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+  .wrap { width: 100%; max-width: 680px; margin: 0 auto; padding: 28px 16px 64px; display: flex; flex-direction: column; gap: 14px; }
+  .card { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; box-shadow: 0 18px 44px rgba(0, 0, 0, .48); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; font-weight: 700; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+  .meta { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+  .badge { font-family: var(--mono); font-size: .72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--accent); background: rgba(56, 189, 248, .09); white-space: nowrap; }
+  .badge.ok { color: var(--ok); border-color: rgba(52, 211, 153, .36); background: rgba(52, 211, 153, .10); }
+  .badge.bad { color: #fecdd3; border-color: rgba(251, 113, 133, .45); background: rgba(127, 29, 29, .24); }
+  .bar { width: 100%; height: 6px; background: rgba(148, 163, 184, .14); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ok), #fbbf24); transition: width .25s ease; }
+  .pdots { display: inline-flex; gap: 6px; align-items: center; }
+  .pdot { width: 9px; height: 9px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, .45); display: inline-block; }
+  .pdot.used { background: rgba(148, 163, 184, .22); box-shadow: none; }
+  .q-text { font-size: 1.12rem; font-weight: 600; margin: 14px 0 16px; line-height: 1.48; }
+  input[type=text] { flex: 1 1 200px; background: #05080f; border: 1px solid rgba(148, 163, 184, .28); border-radius: 11px; color: var(--text); font-family: var(--mono); font-size: .92rem; padding: 11px 13px; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  button, a.btn { font-family: var(--sans); font-size: .84rem; font-weight: 600; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 9px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  button.primary, a.btn.primary { border-color: var(--accent); background: rgba(56, 189, 248, .2); }
+  button.ok-btn { border-color: rgba(52, 211, 153, .5); background: rgba(16, 185, 129, .2); color: #a7f3d0; }
+  button.danger { border-color: rgba(251, 113, 133, .45); color: #fecdd3; }
+  button.active { border-color: var(--accent); background: rgba(56, 189, 248, .26); }
+  button.small { font-size: .75rem; padding: 6px 10px; }
+  .msg { margin-top: 12px; padding: 10px 13px; border-radius: 10px; background: #080c14; border-left: 3px solid var(--muted); font-size: .87rem; }
+  .msg.ok { border-left-color: var(--ok); }
+  .msg.hint { border-left-color: var(--warn); }
+  .msg.reveal { border-left-color: var(--bad); }
+  .lock-box { border: 1px solid rgba(251, 113, 133, .48); background: rgba(127, 29, 29, .2); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .lock-time { font-family: var(--mono); font-size: 1.5rem; font-weight: 700; color: #fecdd3; letter-spacing: .06em; margin: 4px 0; }
+  .canvas-wrap { width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid rgba(56, 189, 248, .28); background: #03050a; margin-top: 10px; }
+  canvas#arc-canvas { width: 100%; height: auto; display: block; aspect-ratio: 16 / 9; }
+  details.drawer { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; }
+  details.drawer summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--text); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.drawer summary::-webkit-details-marker { display: none; }
+  details.drawer summary::after { content: '+'; font-family: var(--mono); color: var(--muted); font-size: 1rem; }
+  details.drawer[open] summary::after { content: '−'; }
+  .dbody { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .item { background: var(--inner); border: 1px solid rgba(148, 163, 184, .14); border-radius: 10px; padding: 11px 13px; }
+  .disc { font-size: .74rem; color: var(--muted); line-height: 1.48; }
+  .hs-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .76rem; padding: 4px 8px; border-radius: 6px; background: rgba(4, 6, 11, .75); margin-top: 4px; }
+  .stats-line { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+  .hidden { display: none; }
+
+  /* Glossy 3D Bubble Effects (Zero-CDN Pure CSS) */
+  .arcade-sheen { position: relative; overflow: hidden; border-radius: 24px; background: radial-gradient(circle at 12% 10%, rgba(125,211,252,.14), transparent 46%), var(--card); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 46px rgba(0,0,0,.52); }
+  details.drawer.eco-drawer { border-radius: 24px; border-color: rgba(125,211,252,.28); background: radial-gradient(circle at 18% 0%, rgba(56,189,248,.16), transparent 55%), radial-gradient(circle at 88% 100%, rgba(167,139,250,.14), transparent 55%), var(--card); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 36px rgba(0,0,0,.48); padding: 14px 18px; position: relative; overflow: hidden; }
+  details.drawer.eco-drawer > summary { padding: 4px 2px; font-size: .95rem; letter-spacing: .01em; }
+  .eco-trigger-pill { display: inline-flex; align-items: center; gap: 8px; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-weight: 700; background: linear-gradient(110deg, #bae6fd, #a78bfa, #6ee7b7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .eco-stage { position: relative; overflow: hidden; border-radius: 18px; padding: 6px 2px 4px; display: flex; flex-direction: column; gap: 14px; }
+  .ambient-bubble { position: absolute; border-radius: 50%; pointer-events: none; z-index: 0; background: radial-gradient(circle at 30% 28%, rgba(255,255,255,.22), rgba(56,189,248,.08) 45%, transparent 72%); filter: blur(1px); animation: driftBubble 11s ease-in-out infinite alternate; }
+  .ambient-bubble.b1 { width: 140px; height: 140px; top: -24px; right: -28px; }
+  .ambient-bubble.b2 { width: 96px; height: 96px; bottom: 18%; left: -24px; animation-duration: 14s; animation-delay: -3s; background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.2), rgba(167,139,250,.11) 48%, transparent 74%); }
+  .ambient-bubble.b3 { width: 70px; height: 70px; top: 48%; right: 8%; animation-duration: 9s; animation-delay: -5s; background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.2), rgba(52,211,153,.1) 48%, transparent 74%); }
+
+  .bubble-card { position: relative; z-index: 1; border-radius: 26px; padding: 18px 20px; background: radial-gradient(circle at 18% 12%, rgba(255,255,255,.16), rgba(56,189,248,.05) 36%, rgba(8,12,22,.90) 76%); border: 1px solid rgba(186,230,253,.28); box-shadow: inset 0 2px 12px rgba(255,255,255,.14), inset 0 -10px 24px rgba(0,0,0,.38), 0 20px 44px rgba(0,0,0,.52), 0 0 24px rgba(56,189,248,.10); transform-style: preserve-3d; transition: transform .22s ease, box-shadow .25s ease, border-color .25s ease; will-change: transform; overflow: hidden; animation: floatBubble 6.5s ease-in-out infinite; }
+  .bubble-card:nth-of-type(2) { animation-delay: -1.6s; border-color: rgba(148,163,184,.34); box-shadow: inset 0 2px 12px rgba(255,255,255,.13), inset 0 -10px 24px rgba(0,0,0,.4), 0 20px 44px rgba(0,0,0,.52), 0 0 22px rgba(148,163,184,.12); }
+  .bubble-card:nth-of-type(3) { animation-delay: -3.1s; border-color: rgba(52,211,153,.32); box-shadow: inset 0 2px 12px rgba(255,255,255,.13), inset 0 -10px 24px rgba(0,0,0,.4), 0 20px 44px rgba(0,0,0,.52), 0 0 22px rgba(52,211,153,.12); }
+  .bubble-card:nth-of-type(4) { animation-delay: -4.4s; border-color: rgba(167,139,250,.38); background: radial-gradient(circle at 20% 10%, rgba(255,255,255,.20), rgba(167,139,250,.10) 40%, rgba(9,13,24,.92) 78%); }
+  .bubble-card::before { content: ""; position: absolute; top: -40%; left: -12%; width: 70%; height: 65%; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18), transparent 68%); pointer-events: none; }
+  .bubble-card:hover { border-color: rgba(186,230,253,.55); box-shadow: inset 0 2px 16px rgba(255,255,255,.2), inset 0 -10px 24px rgba(0,0,0,.36), 0 26px 54px rgba(0,0,0,.6), 0 0 32px rgba(56,189,248,.22); }
+
+  .pill-tag { font-family: var(--mono); font-size: .66rem; font-weight: 700; letter-spacing: .09em; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #e0f2fe; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255,255,255,.24); }
+  .pill-tag.flagship { color: #fde68a; border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.12); }
+  .pill-tag.business { color: #bae6fd; border-color: rgba(56,189,248,.45); background: rgba(56,189,248,.12); }
+  .pill-tag.personal { color: #6ee7b7; border-color: rgba(52,211,153,.45); background: rgba(52,211,153,.12); }
+  .pill-tag.zero { color: #ddd6fe; border-color: rgba(167,139,250,.48); background: rgba(167,139,250,.14); }
+
+  /* Distinct Local System Fonts & Typographic Effects */
+  .font-aether { font-family: "Palatino Linotype", Palatino, Georgia, serif; font-size: 1.24rem; font-weight: 700; letter-spacing: .01em; background: linear-gradient(120deg, #f8fafc 0%, #bae6fd 35%, #c4b5fd 70%, #6ee7b7 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(125,211,252,.28)); }
+  .font-atlas { font-family: "Trebuchet MS", "Arial Black", sans-serif; font-size: 1.12rem; font-weight: 900; letter-spacing: .02em; color: #e2e8f0; text-shadow: 0 1px 0 rgba(56,189,248,.55), 0 2px 0 rgba(15,23,42,.95), 0 4px 12px rgba(56,189,248,.22); }
+  .font-personal { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 1.05rem; font-weight: 700; color: #6ee7b7; position: relative; display: inline-block; background: linear-gradient(90deg, #6ee7b7 0%, #f0fdfa 45%, #34d399 65%, #6ee7b7 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmerSweep 4.8s linear infinite; }
+  .font-store { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-size: 1.06rem; font-weight: 800; letter-spacing: .01em; color: #f5f3ff; }
+  .btn-bubble { border-radius: 999px; border: 1px solid rgba(186,230,253,.42); background: linear-gradient(180deg, rgba(56,189,248,.28), rgba(30,58,138,.28)); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 8px 20px rgba(0,0,0,.35); padding: 8px 16px; }
+  .btn-bubble.store-cta { background: linear-gradient(120deg, rgba(56,189,248,.38), rgba(167,139,250,.38)); border-color: rgba(221,214,254,.55); }
+
+  @keyframes floatBubble { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+  @keyframes driftBubble { 0% { transform: translate(0px, 0px) scale(1); } 100% { transform: translate(12px, -14px) scale(1.08); } }
+  @keyframes shimmerSweep { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .bubble-card, .ambient-bubble, .font-personal { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Minimal Header -->
+  <header class="card">
+    <div class="row">
+      <h1>LOGOS Gauntlet</h1>
+      <div class="btn-row">
+        <span id="lic-badge" class="badge">0 / 144,000</span>
+        <span id="pass-badge" class="badge ok">0 Passes</span>
+      </div>
+    </div>
+    <div class="bar"><div id="lic-fill" class="fill"></div></div>
+  </header>
+
+  <!-- Active Question Card -->
+  <main class="card">
+    <div class="row">
+      <span class="meta">Question</span>
+      <span class="btn-row">
+        <span id="hint-pill" class="badge">Hints: 3/3</span>
+        <span id="att-lbl" class="meta">Pass 1/3</span>
+        <span id="pdots" class="pdots"><i class="pdot"></i><i class="pdot"></i><i class="pdot"></i></span>
+      </span>
+    </div>
+
+    <div id="lock-box" class="lock-box hidden" style="margin-top:12px;">
+      <div class="row"><strong style="color:#fecdd3;">6-Hour Lock Active</strong><span class="badge bad">Paused</span></div>
+      <div id="lock-time" class="lock-time">06:00:00</div>
+      <div class="sub">Play Twin-Gun Defense below to win a Free Pass, or wait for the timer.</div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button type="button" id="unlock-pass-btn" class="ok-btn hidden">Use 1 Pass to Unlock Now</button>
+      </div>
+    </div>
+
+    <div id="q-text" class="q-text">Loading question...</div>
+
+    <form id="ans-form" class="btn-row">
+      <input id="ans-in" type="text" placeholder="Type your answer..." autocomplete="off" />
+      <button type="submit" class="primary">Submit</button>
+      <button type="button" id="hint-btn" class="small">Use Hint</button>
+    </form>
+    <div id="hint-meta" class="meta hidden" style="margin-top:6px;"></div>
+
+    <div id="feedback" class="hidden"></div>
+
+    <div id="cert-box" class="hidden" style="margin-top:14px;">
+      <div class="btn-row">
+        <input id="name-in" type="text" value="Sovereign Learner" placeholder="Your name" />
+        <button type="button" id="cert-btn" class="ok-btn">Claim OZGC1 Certificate</button>
+      </div>
+      <pre id="cert-out" class="meta" style="white-space:pre-wrap;word-break:break-all;margin-top:8px;"></pre>
+    </div>
+  </main>
+
+  <!-- Play to Win a Free Pass (1-click collapsible arcade) -->
+  <section class="card arcade-sheen">
+    <div class="row">
+      <div>
+        <strong>Play to Win a Free Pass</strong>
+        <div class="sub">Twin-Gun Cyber Defense · Always playable even during a lock.</div>
+      </div>
+      <button type="button" id="arc-toggle" class="primary">Launch Twin-Gun Defense</button>
+    </div>
+    <div id="arc-banner" class="msg ok hidden"><strong>You won a Free Pass!</strong></div>
+    <div id="arc-panel" class="hidden" style="margin-top:12px;">
+      <div class="stats-line">
+        <span>Score: <strong id="arc-score">0</strong></span>
+        <span>Wave: <strong id="arc-wave">1</strong></span>
+        <span>Bosses: <strong id="arc-bosses">0</strong></span>
+        <span>Weapon: <strong id="arc-wpn">Twin Pulse · Mk I</strong></span>
+        <span>Hull: <strong id="arc-hull">100%</strong></span>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" id="arc-start" class="primary small">Start / Restart</button>
+        <button type="button" id="arc-pause" class="small">Pause</button>
+        <button type="button" id="arc-next-wave" class="small">Next Wave</button>
+        <button type="button" id="arc-spawn-boss" class="small">Spawn Boss</button>
+        <button type="button" id="arc-mute" class="small">SFX: ON</button>
+      </div>
+      <div class="btn-row" style="margin-top:6px;" id="wpn-bar">
+        <button type="button" data-w="0" class="small active">1: Twin</button>
+        <button type="button" data-w="1" class="small">2: Rail</button>
+        <button type="button" data-w="2" class="small">3: Scatter</button>
+        <button type="button" data-w="3" class="small">4: Plasma</button>
+        <button type="button" data-w="4" class="small">5: Nova</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="arc-canvas" width="800" height="450"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Collapsed Secondary Drawers -->
+  <details class="drawer eco-drawer">
+    <summary><span class="eco-trigger-pill">Explore Dylvelops Software</span><span class="pill-tag zero">Zero Tracking</span></summary>
+    <div class="dbody eco-stage">
+      <div class="ambient-bubble b1"></div>
+      <div class="ambient-bubble b2"></div>
+      <div class="ambient-bubble b3"></div>
+
+      <div class="bubble-card" data-tilt>
+        <div class="row">
+          <span class="font-aether">Aether Suite v7.7.0</span>
+          <span class="pill-tag flagship">Flagship</span>
+        </div>
+        <div class="meta" style="margin-top:4px;color:#bae6fd;">$149 lifetime · or $9/mo × 6, then $19/mo</div>
+        <div class="sub">E2EE social messaging, executive concierge, and anti-phishing commerce.</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn btn-bubble small" href="https://dylvelops.gumroad.com/l/aoisst" target="_blank" rel="noopener noreferrer">Get Aether Suite</a>
+        </div>
+      </div>
+
+      <div class="bubble-card" data-tilt>
+        <div class="row">
+          <span class="font-atlas">LOGOS AI Atlas</span>
+          <span class="pill-tag business">Business</span>
+        </div>
+        <div class="meta" style="margin-top:4px;">Single-business lifetime license</div>
+        <div class="sub">Local-first business workbench with hybrid indexing, MCP server, Local Commander, and paper Trade Desk.</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn btn-bubble small" href="https://dylvelops.gumroad.com/l/tzceha" target="_blank" rel="noopener noreferrer">Workbench v1.4.1</a>
+          <a class="btn small" style="border-radius:999px;" href="https://dylvelops.gumroad.com/l/glkdhzz" target="_blank" rel="noopener noreferrer">Atlas v1.0.0</a>
+        </div>
+      </div>
+
+      <div class="bubble-card" data-tilt>
+        <div class="row">
+          <span class="font-personal">LOGOS v1 Personal Edition v1.0.13</span>
+          <span class="pill-tag personal">Personal</span>
+        </div>
+        <div class="meta" style="margin-top:4px;">Lifetime or launch/monthly option</div>
+        <div class="sub">Sovereign local personal AI workspace packaged with SHA-256 verification.</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn btn-bubble small" href="https://dylvelops.gumroad.com/l/klhcfz" target="_blank" rel="noopener noreferrer">Lifetime</a>
+          <a class="btn small" style="border-radius:999px;" href="https://dylvelops.gumroad.com/l/mqbnyf" target="_blank" rel="noopener noreferrer">Monthly</a>
+        </div>
+      </div>
+
+      <div class="bubble-card" data-tilt>
+        <div class="row">
+          <span class="font-store">Dylvelops Storefront</span>
+          <span class="pill-tag zero">Zero Tracking</span>
+        </div>
+        <div class="sub">Browse all clean, direct O Zone software releases with zero tracking parameters.</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <a class="btn btn-bubble store-cta small" href="https://dylvelops.gumroad.com" target="_blank" rel="noopener noreferrer">Visit dylvelops.gumroad.com</a>
+        </div>
+      </div>
+
+      <div class="disc" style="position:relative;z-index:1;">All subscriptions will automatically renew every month after six months unless unsubscribed. Promotional prices are subject to change. Software is provided AS-IS. All sales are final and non-refundable. Lifetime licenses apply to the purchased single version.</div>
+    </div>
+  </details>
+
+  <details class="drawer">
+    <summary>Optional Packs ($10)</summary>
+    <div class="dbody">
+      <div class="item">
+        <div class="row"><strong>100 Passes Pack — $10</strong><span id="passes-badge" class="badge">0 purchased</span></div>
+        <div class="sub">Stock +100 bonus passes to unlock any 6-hour lock immediately or grant an extra pass.</div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" id="passes-btn" class="primary small">Redeem Sandbox 100 Passes</button>
+          <button type="button" id="use-pass-btn" class="ok-btn small hidden">Use 1 Bonus Pass</button>
+        </div>
+      </div>
+      <div class="item">
+        <div class="row"><strong>+100 Answers Boost Pack — $10</strong><span id="boost-badge" class="badge">+0 answers</span></div>
+        <div class="sub">Add +100 correct answers toward the 144,000 OZGC1 Lifetime License Certificate.</div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" id="boost-btn" class="primary small">Redeem Sandbox Boost (+100)</button>
+        </div>
+      </div>
+      <div class="disc">Local sandbox preview only — no real charge occurs; never stores PAN/CVV/card data. Software is provided AS-IS; all sales are final and non-refundable.</div>
+    </div>
+  </details>
+
+  <details class="drawer">
+    <summary>Stats &amp; Privacy</summary>
+    <div class="dbody">
+      <div class="item">
+        <strong>Local Privacy Monitor &amp; O Zone Sovereignty</strong>
+        <div class="sub">External Requests: 0 · Cookies: 0 · Trackers: 0 · Custody: 100% Local. Zero CDNs, zero external fonts, offline-ready O Zone architecture.</div>
+        <div class="stats-line">
+          <span>Points: <strong id="st-pts">0</strong></span>
+          <span>Streak: <strong id="st-streak">0 / 0</strong></span>
+        </div>
+      </div>
+      <div class="item">
+        <strong>Twin-Gun Top 10 Local Runs</strong>
+        <div id="hs-list" style="margin-top:6px;"><div class="meta">No runs recorded yet.</div></div>
+      </div>
+      <div class="item">
+        <strong>Rabbit Hole (Bonus Side Drill)</strong>
+        <div id="rh-text" class="sub" style="margin:6px 0;">Load a clue for an optional logic breadcrumb.</div>
+        <div class="btn-row">
+          <input id="rh-in" type="text" placeholder="Clue answer..." autocomplete="off" />
+          <button type="button" id="rh-load" class="small">Load</button>
+          <button type="button" id="rh-submit" class="primary small">Solve</button>
+        </div>
+        <div id="rh-msg" class="meta" style="margin-top:6px;"></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="export-btn" class="small">Export JSON Backup</button>
+        <button type="button" id="clear-btn" class="danger small">Clear Feedback / Zeroize View</button>
+      </div>
+    </div>
+  </details>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let currentQ = null, lastStatus = null, lockTimer = null, lockEndMs = 0;
+  let audioCtx = null, sfxMuted = false, rhPuzzleId = '';
+
+  function getAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function beep(freq, dur, type = 'triangle', vol = 0.04) {
+    if (sfxMuted) return;
+    const ctx = getAudio(); if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  }
+
+  function showFeedback(cls, html) {
+    const el = $('feedback');
+    el.className = 'msg ' + cls;
+    el.innerHTML = html;
+  }
+  function fmtHMS(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60]
+      .map((n) => String(n).padStart(2, '0')).join(':');
+  }
+  function setDots(used) {
+    $('att-lbl').textContent = `Pass ${Math.min(3, used + 1)}/3`;
+    $('pdots').innerHTML = [0, 1, 2].map((i) => `<i class="pdot${i < used ? ' used' : ''}"></i>`).join('');
+  }
+  function updateLockUI(st) {
+    const locked = Boolean(st && st.locked);
+    const bp = Number((st && st.bonus_passes) || 0);
+    $('lock-box').classList.toggle('hidden', !locked);
+    $('q-text').classList.toggle('hidden', locked);
+    $('ans-in').disabled = locked;
+    $('ans-form').querySelector('button[type=submit]').disabled = locked;
+    const hr = Number((st && st.hints_remaining) ?? 3);
+    const mh = Number((st && st.max_hints) ?? 3);
+    const nhi = Number((st && st.next_hint_in) ?? 10);
+    const already = Boolean(st && st.current_question_hint_revealed);
+    $('hint-pill').textContent = `Hints: ${hr}/${mh}`;
+    $('hint-btn').disabled = locked || (hr <= 0 && !already);
+    if (hr <= 0 && !already) {
+      $('hint-meta').textContent = `Next hint in ${nhi} ${nhi === 1 ? 'question' : 'questions'}`;
+      $('hint-meta').classList.remove('hidden');
+    } else {
+      $('hint-meta').classList.add('hidden');
+    }
+    $('unlock-pass-btn').classList.toggle('hidden', !(locked && bp > 0));
+    $('use-pass-btn').classList.toggle('hidden', bp <= 0);
+    if (locked) {
+      lockEndMs = Date.now() + Number(st.lock_remaining_seconds || 0) * 1000;
+      const tick = () => {
+        const rem = Math.max(0, Math.ceil((lockEndMs - Date.now()) / 1000));
+        $('lock-time').textContent = fmtHMS(rem);
+        if (rem <= 0 && lockTimer) { clearInterval(lockTimer); lockTimer = null; loadStatus(); loadQuestion(); }
+      };
+      if (lockTimer) clearInterval(lockTimer);
+      tick(); lockTimer = setInterval(tick, 1000);
+    } else if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+  }
+  function renderStatus(st) {
+    if (!st) return; lastStatus = st;
+    const solves = Number(st.solves || 0);
+    const pct = Math.min(100, Number((st.license_progress && st.license_progress.progress_pct) || 0));
+    const bp = Number(st.bonus_passes || 0);
+    $('lic-badge').textContent = `${solves.toLocaleString()} / 144,000`;
+    $('lic-fill').style.width = `${pct}%`;
+    $('pass-badge').textContent = `${bp} ${bp === 1 ? 'Pass' : 'Passes'}`;
+    $('st-pts').textContent = Number(st.points || 0).toLocaleString();
+    $('st-streak').textContent = `${st.streak || 0} / ${st.best_streak || 0}`;
+    $('boost-badge').textContent = `+${st.boost_answers_purchased || 0} answers`;
+    $('passes-badge').textContent = `${st.bonus_passes_purchased || 0} purchased`;
+    $('cert-box').classList.toggle('hidden', !st.certificate_ready);
+    renderHighscores(st.arcade_top_scores || []);
+    updateLockUI(st);
+  }
+  function renderQuestion(q) {
+    currentQ = q;
+    if (!q) return;
+    $('q-text').textContent = q.prompt;
+    setDots(Number(q.attempt_count || 0));
+  }
+  async function loadStatus() {
+    try { const r = await fetch('/api/gauntlet/status'); if (r.ok) renderStatus(await r.json()); } catch (_) {}
+  }
+  async function loadQuestion() {
+    try {
+      // Automatic mixed rotation across all 12 domains via secrets.SystemRandom
+      const r = await fetch('/api/gauntlet/question');
+      const d = await r.json();
+      if (d.status) renderStatus(d.status);
+      if (d.ok && d.question) renderQuestion(d.question);
+    } catch (_) { $('q-text').textContent = 'Unable to reach local server.'; }
+  }
+  $('ans-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!currentQ) return;
+    const val = $('ans-in').value.trim(); if (!val) return;
+    const r = await fetch('/api/gauntlet/answer', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ qid: currentQ.qid, answer: val })
+    });
+    const d = await r.json(); $('ans-in').value = '';
+    if (d.status) renderStatus(d.status);
+    if (r.status === 423) { showFeedback('reveal', '6-hour lock active. Play Twin-Gun Defense to win a Free Pass.'); return; }
+    if (d.outcome === 'correct') {
+      beep(660, 0.08, 'triangle', 0.06);
+      const bonus = d.hint_earned ? ' (+1 Hint earned!)' : '';
+      showFeedback('ok', `<strong>Correct (+${d.points_earned} pts)${bonus}</strong> — ${esc(d.explanation)}`);
+      if (d.next_question) renderQuestion(d.next_question);
+    } else if (d.outcome === 'retry') {
+      beep(240, 0.12, 'sawtooth', 0.04);
+      setDots(d.attempts_used || 1);
+      showFeedback('hint', `<strong>Not quite — ${d.attempts_remaining} ${d.attempts_remaining === 1 ? 'pass' : 'passes'} left.</strong> Try again${(d.status && d.status.hints_remaining > 0) ? ' or click Use Hint.' : '.'}`);
+    } else if (d.outcome === 'revealed') {
+      beep(150, 0.24, 'sawtooth', 0.05);
+      showFeedback('reveal', `<strong>Answer:</strong> ${esc(d.revealed_answer)} — ${esc(d.explanation)}`);
+      if (d.next_question) renderQuestion(d.next_question);
+    }
+  });
+  $('hint-btn').addEventListener('click', async () => {
+    const r = await fetch('/api/gauntlet/hint', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    if (d.status) renderStatus(d.status);
+    if (r.status === 423) { showFeedback('reveal', '6-hour lock active. Play Twin-Gun Defense to win a Free Pass.'); return; }
+    if (d.ok) {
+      beep(520, 0.07, 'triangle', 0.04);
+      showFeedback('hint', `<strong>Hint:</strong> ${esc(d.hint)}`);
+    } else if (d.error === 'no_hints_remaining') {
+      showFeedback('hint', `No hints left. Next hint in ${d.next_hint_in} ${d.next_hint_in === 1 ? 'question' : 'questions'}.`);
+    }
+  });
+  async function useBonusPass() {
+    const r = await fetch('/api/gauntlet/passes/use', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json(); if (d.status) renderStatus(d.status);
+    if (d.ok) { showFeedback('ok', d.action === 'unlocked_app' ? 'Unlocked with 1 Bonus Pass.' : 'Extra retry pass granted.'); loadQuestion(); }
+  }
+  $('unlock-pass-btn').addEventListener('click', useBonusPass);
+  $('use-pass-btn').addEventListener('click', useBonusPass);
+  $('boost-btn').addEventListener('click', async () => {
+    const r = await fetch('/api/gauntlet/boost/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm_sandbox: true, quantity: 1 }) });
+    const d = await r.json(); if (d.status) renderStatus(d.status);
+    if (d.ok) showFeedback('ok', `+${d.answers_added} answers added (sandbox).`);
+  });
+  $('passes-btn').addEventListener('click', async () => {
+    const r = await fetch('/api/gauntlet/passes/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm_sandbox: true, quantity: 1 }) });
+    const d = await r.json(); if (d.status) renderStatus(d.status);
+    if (d.ok) showFeedback('ok', `+${d.passes_added} bonus passes added (sandbox).`);
+  });
+  $('cert-btn').addEventListener('click', async () => {
+    const r = await fetch('/api/gauntlet/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'certificate', player_name: $('name-in').value }) });
+    $('cert-out').textContent = JSON.stringify(await r.json(), null, 2);
+  });
+  $('export-btn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(lastStatus || {}, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'logos_gauntlet_status.json'; a.click();
+  });
+  $('clear-btn').addEventListener('click', () => { $('feedback').className = 'hidden'; $('feedback').innerHTML = ''; $('arc-banner').classList.add('hidden'); });
+
+  // Rabbit Hole (inside Stats & Privacy drawer)
+  $('rh-load').addEventListener('click', async () => {
+    try {
+      const r = await fetch('/api/rabbithole/clue'); const d = await r.json();
+      const p = d.puzzle || {}; rhPuzzleId = p.puzzle_id || '';
+      $('rh-text').textContent = p.prompt || p.clue || 'No clue available.';
+      $('rh-msg').textContent = '';
+    } catch (_) { $('rh-msg').textContent = 'Unavailable.'; }
+  });
+  $('rh-submit').addEventListener('click', async () => {
+    if (!rhPuzzleId) return;
+    const r = await fetch('/api/rabbithole/solve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ puzzle_id: rhPuzzleId, answer: $('rh-in').value }) });
+    const d = await r.json(); $('rh-in').value = '';
+    $('rh-msg').textContent = d.solved ? 'Solved!' : (d.hint || 'Try again.');
+  });
+
+  // ===== Collapsible Twin-Gun Cyber Defense (v2.5) =====
+  const BOSS_NAMES = ['Iron Interceptor', 'Twin Seraph', 'Prism Carrier', 'Chrono Viper', 'Ouroboros Prime'];
+  const WEAPONS = [
+    { name: 'Twin Pulse', cd: 110, dmg: 1, spd: 10, color: '#38bdf8', spread: 0, count: 2 },
+    { name: 'Rail Lance', cd: 240, dmg: 3, spd: 16, color: '#a78bfa', spread: 0, count: 1 },
+    { name: 'Scatter Shot', cd: 220, dmg: 1, spd: 9, color: '#fbbf24', spread: 0.22, count: 5 },
+    { name: 'Plasma Arc', cd: 170, dmg: 2, spd: 11, color: '#34d399', spread: 0.08, count: 3 },
+    { name: 'Nova Beam', cd: 310, dmg: 4, spd: 18, color: '#fb7185', spread: 0.04, count: 2 }
+  ];
+  const cv = $('arc-canvas'), ctx = cv.getContext('2d');
+  let G = { running: false, paused: false, score: 0, wave: 1, bosses: 0, hull: 100, wpn: 0, mk: 1, px: 400, py: 395, elapsed: 0, lastShot: 0, lastSpawn: 0, bullets: [], enemies: [], boss: null, keys: {}, raf: null, lastTs: 0 };
+
+  $('arc-toggle').addEventListener('click', () => {
+    const open = $('arc-panel').classList.toggle('hidden') === false;
+    $('arc-toggle').textContent = open ? 'Hide Arcade' : 'Launch Twin-Gun Defense';
+    if (open && !G.running) drawIdle();
+  });
+
+  function renderHighscores(list) {
+    $('hs-list').innerHTML = (list || []).slice(0, 10).map((e, i) =>
+      `<div class="hs-row"><span>#${i + 1} ${esc(e.player || 'Pilot')} · W${e.wave || 1}</span><span>${Number(e.score || 0).toLocaleString()}</span></div>`
+    ).join('') || '<div class="meta">No runs recorded yet.</div>';
+  }
+  async function fetchHighscores() {
+    try { const r = await fetch('/api/gauntlet/arcade/highscores'); if (r.ok) renderHighscores((await r.json()).arcade_top_scores || []); } catch (_) {}
+  }
+  async function submitArcadeScore() {
+    if (G.score <= 0) return;
+    try {
+      const r = await fetch('/api/gauntlet/arcade/score', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score: G.score, wave: G.wave, bosses_defeated: G.bosses, player: 'Pilot' })
+      });
+      const d = await r.json();
+      if (d.status) renderStatus(d.status);
+      renderHighscores(d.arcade_top_scores || []);
+      if (d.free_pass_awarded) {
+        $('arc-banner').classList.remove('hidden');
+        beep(880, 0.16, 'triangle', 0.08);
+        setTimeout(() => beep(1174, 0.22, 'triangle', 0.08), 120);
+      }
+    } catch (_) {}
+  }
+  function speedRamp() { return 1 + Math.min(4, Math.floor(G.elapsed / 30)) * 0.25; }
+  function updateArcHUD() {
+    $('arc-score').textContent = G.score.toLocaleString();
+    $('arc-wave').textContent = G.wave;
+    $('arc-bosses').textContent = G.bosses;
+    $('arc-wpn').textContent = `${WEAPONS[G.wpn].name} · Mk ${['I', 'II', 'III'][G.mk - 1]}`;
+    $('arc-hull').textContent = `${Math.max(0, Math.round(G.hull))}%`;
+  }
+  function spawnEnemy() {
+    const k = Math.random() < 0.55 ? 'scout' : (Math.random() < 0.6 ? 'armored' : 'splitter');
+    const hp = k === 'armored' ? 4 + G.wave : (k === 'splitter' ? 2 + Math.floor(G.wave / 2) : 1);
+    const r = k === 'armored' ? 18 : (k === 'splitter' ? 14 : 11);
+    const col = k === 'armored' ? '#f59e0b' : (k === 'splitter' ? '#a78bfa' : '#38bdf8');
+    G.enemies.push({ x: 40 + Math.random() * 720, y: -20, vy: (55 + Math.random() * 40) * speedRamp(), hp, r, kind: k, col });
+  }
+  function spawnBoss() {
+    const idx = G.bosses % BOSS_NAMES.length;
+    G.boss = { name: BOSS_NAMES[idx], x: 400, y: 56, vx: 110 + idx * 18, hp: 45 + G.wave * 18 + idx * 20, maxHp: 45 + G.wave * 18 + idx * 20, w: 110, h: 34 };
+    beep(180, 0.22, 'sawtooth', 0.06);
+  }
+  function fireWeapon(now) {
+    const w = WEAPONS[G.wpn];
+    const cd = Math.max(55, w.cd - (G.mk - 1) * 20);
+    if (now - G.lastShot < cd) return;
+    G.lastShot = now;
+    const count = w.count + (G.mk >= 3 && w.count < 5 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0 : (i / (count - 1)) - 0.5;
+      const off = w.count === 2 && w.spread === 0 ? (i === 0 ? -12 : 12) : 0;
+      G.bullets.push({ x: G.px + off, y: G.py - 18, vx: Math.sin(t * w.spread) * w.spd * 60, vy: -w.spd * 58, dmg: w.dmg * G.mk, col: w.color });
+    }
+    beep(520 + G.wpn * 90, 0.035, 'square', 0.02);
+  }
+  function startArcade() {
+    G = { running: true, paused: false, score: 0, wave: 1, bosses: 0, hull: 100, wpn: G.wpn, mk: 1, px: 400, py: 395, elapsed: 0, lastShot: 0, lastSpawn: 0, bullets: [], enemies: [], boss: null, keys: G.keys, raf: G.raf, lastTs: performance.now() };
+    $('arc-banner').classList.add('hidden');
+    updateArcHUD();
+    if (!G.raf) G.raf = requestAnimationFrame(loopArcade);
+  }
+  function drawIdle() {
+    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, 800, 450);
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('TWIN-GUN CYBER DEFENSE v2.5', 400, 205);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '14px monospace';
+    ctx.fillText('Press Start / Restart · Play to Win a Free Pass', 400, 236);
+  }
+  function loopArcade(ts) {
+    G.raf = requestAnimationFrame(loopArcade);
+    const dt = Math.min(0.05, (ts - G.lastTs) / 1000); G.lastTs = ts;
+    if (!G.running || G.paused) return;
+    G.elapsed += dt;
+    G.mk = G.score >= 1200 ? 3 : (G.score >= 400 ? 2 : 1);
+    const move = 340 * dt;
+    if (G.keys['ArrowLeft'] || G.keys['a']) G.px -= move;
+    if (G.keys['ArrowRight'] || G.keys['d']) G.px += move;
+    G.px = Math.max(24, Math.min(776, G.px));
+    fireWeapon(ts);
+    if (ts - G.lastSpawn > Math.max(280, 920 / speedRamp())) { spawnEnemy(); G.lastSpawn = ts; }
+
+    ctx.fillStyle = '#03050a'; ctx.fillRect(0, 0, 800, 450);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(G.px - 16, G.py - 8, 32, 16);
+    ctx.fillStyle = '#a78bfa'; ctx.fillRect(G.px - 14, G.py - 20, 6, 14); ctx.fillRect(G.px + 8, G.py - 20, 6, 14);
+
+    for (let i = G.bullets.length - 1; i >= 0; i--) {
+      const b = G.bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt;
+      ctx.fillStyle = b.col; ctx.fillRect(b.x - 2, b.y - 7, 4, 14);
+      if (b.y < -20) { G.bullets.splice(i, 1); continue; }
+      if (G.boss && Math.abs(b.x - G.boss.x) < G.boss.w / 2 && Math.abs(b.y - G.boss.y) < G.boss.h / 2) {
+        G.boss.hp -= b.dmg; G.bullets.splice(i, 1);
+        if (G.boss.hp <= 0) { G.score += 350; G.bosses++; G.boss = null; G.wave++; beep(720, 0.2, 'triangle', 0.08); }
+        continue;
+      }
+      for (let j = G.enemies.length - 1; j >= 0; j--) {
+        const en = G.enemies[j];
+        if (Math.hypot(b.x - en.x, b.y - en.y) < en.r + 6) {
+          en.hp -= b.dmg; G.bullets.splice(i, 1);
+          if (en.hp <= 0) {
+            if (en.kind === 'splitter') {
+              G.enemies.push({ x: en.x - 14, y: en.y, vy: en.vy * 1.1, hp: 1, r: 8, kind: 'scout', col: '#38bdf8' });
+              G.enemies.push({ x: en.x + 14, y: en.y, vy: en.vy * 1.1, hp: 1, r: 8, kind: 'scout', col: '#38bdf8' });
+            }
+            G.score += en.kind === 'armored' ? 80 : 35;
+            G.enemies.splice(j, 1); beep(320, 0.04, 'triangle', 0.03);
+          }
+          break;
+        }
+      }
+    }
+    for (let i = G.enemies.length - 1; i >= 0; i--) {
+      const en = G.enemies[i]; en.y += en.vy * dt;
+      ctx.fillStyle = en.col; ctx.beginPath(); ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2); ctx.fill();
+      if (en.y > 455) { G.hull -= en.kind === 'armored' ? 18 : 10; G.enemies.splice(i, 1); beep(140, 0.1, 'sawtooth', 0.04); }
+    }
+    if (G.boss) {
+      G.boss.x += G.boss.vx * dt;
+      if (G.boss.x < 70 || G.boss.x > 730) G.boss.vx *= -1;
+      ctx.fillStyle = '#fb7185'; ctx.fillRect(G.boss.x - G.boss.w / 2, G.boss.y - G.boss.h / 2, G.boss.w, G.boss.h);
+      ctx.fillStyle = '#eef2ff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(G.boss.name, G.boss.x, G.boss.y + 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(G.boss.x - 50, G.boss.y - 26, 100, 6);
+      ctx.fillStyle = '#34d399'; ctx.fillRect(G.boss.x - 50, G.boss.y - 26, Math.max(0, 100 * G.boss.hp / G.boss.maxHp), 6);
+    }
+    if (G.hull <= 0) {
+      G.running = false; G.hull = 0; updateArcHUD();
+      ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, 800, 450);
+      ctx.fillStyle = '#fecdd3'; ctx.font = 'bold 24px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('RUN COMPLETE — SCORE ' + G.score.toLocaleString(), 400, 220);
+      submitArcadeScore(); return;
+    }
+    updateArcHUD();
+  }
+  cv.addEventListener('mousemove', (e) => {
+    const r = cv.getBoundingClientRect();
+    G.px = Math.max(24, Math.min(776, ((e.clientX - r.left) / r.width) * 800));
+  });
+  window.addEventListener('keydown', (e) => {
+    G.keys[e.key] = true;
+    if (e.key >= '1' && e.key <= '5') {
+      G.wpn = Number(e.key) - 1;
+      [...$('wpn-bar').querySelectorAll('button')].forEach((b) => b.classList.toggle('active', Number(b.dataset.w) === G.wpn));
+      updateArcHUD();
+    }
+  });
+  window.addEventListener('keyup', (e) => { G.keys[e.key] = false; });
+  $('wpn-bar').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-w]'); if (!b) return;
+    G.wpn = Number(b.dataset.w);
+    [...$('wpn-bar').querySelectorAll('button')].forEach((x) => x.classList.toggle('active', x === b));
+    updateArcHUD();
+  });
+  $('arc-start').addEventListener('click', startArcade);
+  $('arc-pause').addEventListener('click', () => { G.paused = !G.paused; $('arc-pause').textContent = G.paused ? 'Resume' : 'Pause'; });
+  $('arc-next-wave').addEventListener('click', () => { G.wave++; G.score += 50; updateArcHUD(); });
+  $('arc-spawn-boss').addEventListener('click', spawnBoss);
+  $('arc-mute').addEventListener('click', () => { sfxMuted = !sfxMuted; $('arc-mute').textContent = sfxMuted ? 'SFX: OFF' : 'SFX: ON'; });
+
+  // Interactive 3D perspective tilt on bubble cards (respects prefers-reduced-motion)
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion) {
+    document.querySelectorAll('.bubble-card[data-tilt]').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `perspective(900px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg) translateZ(8px)`;
+      });
+      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    });
+  }
+
+  loadStatus();
+  loadQuestion();
+  fetchHighscores();
+  if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    navigator.serviceWorker.register('/builds/gauntlet/sw.js', { scope: '/builds/gauntlet' }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

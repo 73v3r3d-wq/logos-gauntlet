@@ -1,0 +1,13 @@
+{
+  "name": "LOGOS Gauntlet — Learn to Earn Lifetime Edition",
+  "short_name": "LOGOS Gauntlet",
+  "description": "Local-first O Zone adaptive learning arena across 12 domains with embedded Twin-Gun Cyber Defense (v2.5).",
+  "start_url": "/builds/gauntlet",
+  "scope": "/builds/gauntlet",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#06080d",
+  "theme_color": "#0d121e",
+  "categories": ["education", "games", "utilities"],
+  "icons": []
+}
